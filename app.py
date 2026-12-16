@@ -12,7 +12,7 @@ import os
 if sys.platform.startswith('win'):
     os.environ['PYTHONIOENCODING'] = 'utf-8'
 
-from flask import Flask, render_template, jsonify, request, send_from_directory
+from flask import Flask, render_template, jsonify, request, send_from_directory, Response
 from datetime import datetime, timedelta
 import json
 import random
@@ -21,14 +21,44 @@ import time
 import sqlite3
 from pathlib import Path
 import hashlib
+import hmac
 import html
 import unicodedata
 import re
 from user_agents import parse
 
+# static_folder=None: Flask must not serve the app directory wholesale (it
+# holds analytics.db and source files). Every public file has its own route.
 app = Flask(__name__,
-           static_folder='.',
+           static_folder=None,
            template_folder='.')
+
+# ===== ADMIN LOGIN =====
+# HTTP Basic auth for the dashboard and the endpoints it drives. Credentials
+# come from the environment; if either is unset, access is refused (fail closed).
+ADMIN_USER = os.environ.get("ADMIN_USER", "")
+ADMIN_PASS = os.environ.get("ADMIN_PASS", "")
+ADMIN_PROTECTED_PREFIXES = ("/admin", "/api/analytics", "/api/manual-update", "/api/cron")
+
+
+def _credentials_match(supplied, expected):
+    return hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8"))
+
+
+@app.before_request
+def require_admin_login():
+    if not request.path.startswith(ADMIN_PROTECTED_PREFIXES):
+        return None
+    auth = request.authorization
+    ok = bool(
+        ADMIN_USER and ADMIN_PASS and auth
+        and _credentials_match(auth.username or "", ADMIN_USER)
+        and _credentials_match(auth.password or "", ADMIN_PASS)
+    )
+    if ok:
+        return None
+    return Response("Login required", 401,
+                    {"WWW-Authenticate": 'Basic realm="TORQ admin"'})
 
 # Database setup
 # Use relative path for cross-platform compatibility
