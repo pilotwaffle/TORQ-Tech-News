@@ -1309,7 +1309,7 @@
                 <div class="activity-item">
                     <div class="activity-icon">👁️</div>
                     <div class="activity-content">
-                        <div class="activity-title">${activity.page || 'Page view'}</div>
+                        <div class="activity-title">${escapeHtml(activity.page || 'Page view')}</div>
                         <div class="activity-time">${formatTimeAgo(activity.time)}</div>
                     </div>
                 </div>
@@ -1334,17 +1334,17 @@
 
             tbody.innerHTML = allArticles.map((article, index) => `
                 <tr>
-                    <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${article.title || 'Untitled'}">
-                        <strong>${article.title || 'Untitled'}</strong>
+                    <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(article.title || 'Untitled')}">
+                        <strong>${escapeHtml(article.title || 'Untitled')}</strong>
                     </td>
-                    <td><span class="badge badge-default">${article.category || 'General'}</span></td>
-                    <td>${article.author || 'Unknown'}</td>
-                    <td>${formatDate(article.date)}</td>
-                    <td>${article.source || 'Manual'}</td>
-                    <td><strong>${article.views || 0}</strong></td>
+                    <td><span class="badge badge-default">${escapeHtml(article.category || 'General')}</span></td>
+                    <td>${escapeHtml(article.author || 'Unknown')}</td>
+                    <td>${escapeHtml(formatDate(article.date))}</td>
+                    <td>${escapeHtml(article.source || 'Manual')}</td>
+                    <td><strong>${Number(article.views) || 0}</strong></td>
                     <td>
                         <div class="action-buttons">
-                            <button class="btn-action" title="View" onclick="viewArticle('${article.link || '#'}')">👁️</button>
+                            <button class="btn-action" title="View" data-link="${escapeHtml(article.link || '#')}" onclick="viewArticle(this.dataset.link)">👁️</button>
                             <button class="btn-action" title="Edit" onclick="editArticle(${index})">✏️</button>
                             <button class="btn-action danger" title="Delete" onclick="deleteArticle(${index})">🗑️</button>
                         </div>
@@ -1414,6 +1414,12 @@
             });
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
         function updateTopArticlesTable(analytics) {
             const tbody = document.getElementById('topArticlesTableBody');
             if (!analytics || !analytics.top_articles || analytics.top_articles.length === 0) {
@@ -1431,7 +1437,7 @@
             tbody.innerHTML = analytics.top_articles.slice(0, 10).map((article, index) => `
                 <tr>
                     <td><strong>#${index + 1}</strong></td>
-                    <td>${article.title || 'Untitled'}</td>
+                    <td>${escapeHtml(article.title || 'Untitled')}</td>
                     <td><strong>${formatNumber(article.views || 0)}</strong></td>
                     <td><span class="badge badge-success">📈 Trending</span></td>
                 </tr>
@@ -1523,8 +1529,8 @@
 
         // ===== Article Actions =====
         function viewArticle(link) {
-            if (link && link !== '#') {
-                window.open(link, '_blank');
+            if (link && /^https?:\/\//i.test(link)) {
+                window.open(link, '_blank', 'noopener');
             } else {
                 showToast('Info', 'No link available for this article', 'warning');
             }

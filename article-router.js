@@ -92,16 +92,19 @@ class ArticleRouter {
             relatedArticles.push(...additionalArticles);
         }
         const relatedContainer = document.getElementById('related-articles');
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
         relatedContainer.innerHTML = relatedArticles.map(article => `
-            <a href="article.html?id=${article.slug}" class="related-article-card">
-                <img src="${article.image}" alt="${article.title}" class="related-article-image">
+            <a href="article.html?id=${encodeURIComponent(article.slug)}" class="related-article-card">
+                <img src="${esc(article.image)}" alt="${esc(article.title)}" class="related-article-image">
                 <div class="related-article-content">
-                    <span class="related-article-category">${article.category}</span>
-                    <h4 class="related-article-title">${article.title}</h4>
+                    <span class="related-article-category">${esc(article.category)}</span>
+                    <h4 class="related-article-title">${esc(article.title)}</h4>
                     <div class="related-article-meta">
-                        <span>${article.author.name}</span>
+                        <span>${esc(article.author?.name)}</span>
                         <span class="separator">•</span>
-                        <span>${article.readTime}</span>
+                        <span>${esc(article.readTime)}</span>
                     </div>
                 </div>
             </a>

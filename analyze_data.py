@@ -50,6 +50,11 @@ class TORQAnalyzer:
         if self.conn:
             self.conn.close()
 
+    @staticmethod
+    def _since(days) -> str:
+        """SQLite date modifier for the reporting window, e.g. '-7 days'."""
+        return f'-{int(days)} days'
+
     def get_visitor_stats(self, days: int = 7) -> dict:
         """Get visitor statistics for the past N days"""
         if not self.conn:
@@ -59,12 +64,12 @@ class TORQAnalyzer:
 
         # Total unique visitors
         c.execute('''SELECT COUNT(DISTINCT session_id) FROM visitors
-                    WHERE timestamp > datetime('now', '-{} days')'''.format(days))
+                    WHERE timestamp > datetime('now', ?)''', (self._since(days),))
         unique_visitors = c.fetchone()[0] or 0
 
         # Total page views
         c.execute('''SELECT COUNT(*) FROM visitors
-                    WHERE timestamp > datetime('now', '-{} days')'''.format(days))
+                    WHERE timestamp > datetime('now', ?)''', (self._since(days),))
         total_views = c.fetchone()[0] or 0
 
         # Active sessions
@@ -73,12 +78,12 @@ class TORQAnalyzer:
 
         # Average session duration
         c.execute('''SELECT AVG(duration_seconds) FROM user_sessions
-                    WHERE duration_seconds > 0 AND start_time > datetime('now', '-{} days')'''.format(days))
+                    WHERE duration_seconds > 0 AND start_time > datetime('now', ?)''', (self._since(days),))
         avg_duration = c.fetchone()[0] or 0
 
         # Bounce rate
         c.execute('''SELECT AVG(bounce_rate) FROM user_sessions
-                    WHERE start_time > datetime('now', '-{} days')'''.format(days))
+                    WHERE start_time > datetime('now', ?)''', (self._since(days),))
         bounce_rate = c.fetchone()[0] or 0
 
         return {
@@ -139,8 +144,8 @@ class TORQAnalyzer:
         c = self.conn.cursor()
         c.execute('''SELECT device_type, COUNT(*) as count
                     FROM user_sessions
-                    WHERE start_time > datetime('now', '-{} days')
-                    GROUP BY device_type'''.format(days))
+                    WHERE start_time > datetime('now', ?)
+                    GROUP BY device_type''', (self._since(days),))
 
         breakdown = {'desktop': 0, 'mobile': 0, 'tablet': 0, 'unknown': 0}
         total = 0
@@ -170,9 +175,9 @@ class TORQAnalyzer:
         c = self.conn.cursor()
         c.execute('''SELECT browser, COUNT(*) as count
                     FROM user_sessions
-                    WHERE start_time > datetime('now', '-{} days')
+                    WHERE start_time > datetime('now', ?)
                     GROUP BY browser
-                    ORDER BY count DESC LIMIT ?'''.format(days), (limit,))
+                    ORDER BY count DESC LIMIT ?''', (self._since(days), limit))
 
         browsers = []
         for row in c.fetchall():
@@ -191,9 +196,9 @@ class TORQAnalyzer:
         c = self.conn.cursor()
         c.execute('''SELECT funnel_step, COUNT(*) as count
                     FROM conversion_funnels
-                    WHERE timestamp > datetime('now', '-{} days')
+                    WHERE timestamp > datetime('now', ?)
                     GROUP BY funnel_step
-                    ORDER BY count DESC'''.format(days))
+                    ORDER BY count DESC''', (self._since(days),))
 
         funnel = {}
         for row in c.fetchall():
@@ -236,9 +241,9 @@ class TORQAnalyzer:
         c = self.conn.cursor()
         c.execute('''SELECT strftime('%H', timestamp) as hour, COUNT(*) as count
                     FROM visitors
-                    WHERE timestamp > datetime('now', '-{} days')
+                    WHERE timestamp > datetime('now', ?)
                     GROUP BY hour
-                    ORDER BY hour'''.format(days))
+                    ORDER BY hour''', (self._since(days),))
 
         activity = []
         for row in c.fetchall():
@@ -260,20 +265,20 @@ class TORQAnalyzer:
         c.execute('''SELECT AVG(CAST(value AS INTEGER)) as avg_depth
                     FROM user_events
                     WHERE event_type = 'scroll_depth'
-                    AND timestamp > datetime('now', '-{} days')'''.format(days))
+                    AND timestamp > datetime('now', ?)''', (self._since(days),))
         avg_scroll = c.fetchone()[0] or 0
 
         # Average time on page
         c.execute('''SELECT AVG(CAST(value AS REAL)) as avg_time
                     FROM user_events
                     WHERE event_type = 'time_on_page'
-                    AND timestamp > datetime('now', '-{} days')'''.format(days))
+                    AND timestamp > datetime('now', ?)''', (self._since(days),))
         avg_time = c.fetchone()[0] or 0
 
         # Total clicks (internal + external)
         c.execute('''SELECT COUNT(*) FROM user_events
                     WHERE event_type IN ('internal_link', 'outbound_link', 'button_click')
-                    AND timestamp > datetime('now', '-{} days')'''.format(days))
+                    AND timestamp > datetime('now', ?)''', (self._since(days),))
         total_clicks = c.fetchone()[0] or 0
 
         return {

@@ -76,7 +76,7 @@ function createArticleCard(article, index) {
 
     card.innerHTML = `
         <div class="article-image">
-            <img alt="${escapeHtml(article.title)}" src="${article.image}"/>
+            <img alt="${escapeHtml(article.title)}" src="${escapeHtml(safeImageUrl(article.image))}"/>
             <span class="category-badge" style="background: ${categoryColor};">${escapeHtml(article.category)}</span>
         </div>
         <div class="article-content">
@@ -87,7 +87,7 @@ function createArticleCard(article, index) {
                     <img alt="${escapeHtml(article.author)}" src="https://i.pravatar.cc/40?img=${index + 1}"/>
                     <span>${escapeHtml(article.author)}</span>
                 </div>
-                <span class="read-time">${article.reading_time || 7} min read</span>
+                <span class="read-time">${Number(article.reading_time) || 7} min read</span>
             </div>
         </div>
     `;
@@ -98,13 +98,19 @@ function createArticleCard(article, index) {
     return card;
 }
 
-function escapeHtml(text) {
-    const map = {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-    };
-    return text.replace(/[&<>"']/g, m => map[m]);
+// Keep identical to the copy in populate_ai_section.js: both scripts load on
+// the home page and the later definition replaces the earlier one.
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+}
+
+function safeImageUrl(url) {
+    try {
+        const u = new URL(String(url), window.location.origin);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+    } catch (e) {
+        return '';
+    }
 }
