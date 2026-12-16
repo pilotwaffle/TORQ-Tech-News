@@ -65,20 +65,23 @@ function createAIArticleCard(article, index) {
     // Add slug as data attribute
     card.dataset.slug = slug;
 
+    const esc = escapeHtml;
+    const imageUrl = safeImageUrl(article.image);
+
     card.innerHTML = `
         <div class="article-image">
-            <img alt="${article.title}" src="${article.image}"/>
-            <span class="category-badge" style="background: #0097A7;">${article.category}</span>
+            <img alt="${esc(article.title)}" src="${esc(imageUrl)}"/>
+            <span class="category-badge" style="background: #0097A7;">${esc(article.category)}</span>
         </div>
         <div class="article-content">
-            <h3 class="article-title">${article.title}</h3>
-            <p class="article-excerpt">${article.excerpt}</p>
+            <h3 class="article-title">${esc(article.title)}</h3>
+            <p class="article-excerpt">${esc(article.excerpt)}</p>
             <div class="article-footer">
                 <div class="author-small">
-                    <img alt="${article.author}" src="https://i.pravatar.cc/40?img=${index + 8}"/>
-                    <span>${article.author}</span>
+                    <img alt="${esc(article.author)}" src="https://i.pravatar.cc/40?img=${index + 8}"/>
+                    <span>${esc(article.author)}</span>
                 </div>
-                <span class="read-time">${article.reading_time} min read</span>
+                <span class="read-time">${Number(article.reading_time) || 5} min read</span>
             </div>
         </div>
     `;
@@ -86,8 +89,25 @@ function createAIArticleCard(article, index) {
     // Make card clickable
     card.style.cursor = 'pointer';
     card.addEventListener('click', function() {
-        window.location.href = `/article/${slug}`;
+        window.location.href = `/article/${encodeURIComponent(slug)}`;
     });
 
     return card;
+}
+
+// Keep identical to the copy in populate_main_articles.js: both scripts load on
+// the home page and the later definition replaces this one.
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+}
+
+function safeImageUrl(url) {
+    try {
+        const u = new URL(String(url), window.location.origin);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+    } catch (e) {
+        return '';
+    }
 }
