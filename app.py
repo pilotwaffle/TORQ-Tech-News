@@ -881,14 +881,21 @@ def article_detail(slug):
     reading_time = cached_article.get('reading_time', 10)
 
     # Prepare excerpt and keywords for meta tags (escape quotes and HTML)
-    excerpt_text = excerpt.replace('"', '&quot;').replace("'", '&#39;')[:160]
-    keywords_text = keywords.replace('"', '&quot;').replace("'", '&#39;') if keywords else ''
+    excerpt_text = html.escape(excerpt[:160])
+    keywords_text = html.escape(keywords) if keywords else ''
 
-    # Prepare JSON-safe strings for structured data
-    title_json = title.replace('"', '\\"')
-    author_json = author.replace('"', '\\"')
-    excerpt_json = excerpt_text[:200].replace('"', '\\"')
-    category_json = category.replace('"', '\\"')
+    # Prepare JSON-safe strings for structured data. json.dumps handles quotes and
+    # backslashes; escaping <, > and & stops a scraped value from closing the
+    # <script type="application/ld+json"> block (e.g. a summary containing </script>).
+    def _ld_json_str(value):
+        return (json.dumps(str(value))[1:-1]
+                .replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026'))
+
+    title_json = _ld_json_str(title)
+    author_json = _ld_json_str(author)
+    excerpt_json = _ld_json_str(excerpt[:160])
+    category_json = _ld_json_str(category)
+    date_json = _ld_json_str(date)
 
     # Render article template with SEO optimization
     article_html = f"""
@@ -934,7 +941,7 @@ def article_detail(slug):
               "url": "https://torqtechnews.com/torq-logo.svg"
             }}
           }},
-          "datePublished": "{date}",
+          "datePublished": "{date_json}",
           "articleSection": "{category_json}"
         }}
         </script>
