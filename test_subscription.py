@@ -42,7 +42,8 @@ def test_subscription(email: str, expected_status: int, test_name: str) -> dict[
         response = requests.post(
             f"{BASE_URL}/api/subscribe",
             json={"email": email},
-            headers={"Content-Type": "application/json"}
+            headers={"Content-Type": "application/json"},
+            timeout=10
         )
 
         print(f"  Status Code: {response.status_code} (expected: {expected_status})")
@@ -71,7 +72,7 @@ def test_subscriber_count() -> dict[str, Any]:
     print(f"\n[TEST] Get Subscriber Count")
 
     try:
-        response = requests.get(f"{BASE_URL}/api/subscribers/count")
+        response = requests.get(f"{BASE_URL}/api/subscribers/count", timeout=10)
         print(f"  Status Code: {response.status_code}")
         print(f"  Response: {response.json()}")
 
